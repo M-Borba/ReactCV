@@ -8,7 +8,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { makeStyles } from '@mui/styles';
 import ErrorIcon from '@mui/icons-material/Error';
 import Stack from '@mui/material/Stack';
-import chatBackground from "./../../assets/aiChatBackground.jpeg";
+import chatBackground from "./../../assets/aiChatBackground.webp";
 
 
 
@@ -133,7 +133,7 @@ const useStyles = makeStyles(() => ({
 export default function Chat() {
   const classes = useStyles();
   const [messages,setMessages] = useState<Message[]>([{type:"bert",text:"Hello, ask me anything you want to know about Martín"}])
-  const bertModel = useRef<any>(null);
+  const bertModel = useRef<qna.QuestionAndAnswer | null>(null);
   const [modelSetup, setModelSetup] = useState<string>('notStarted');
     useEffect(() => {
     const loadModel = async () => {
@@ -143,9 +143,7 @@ export default function Chat() {
           `${import.meta.env.BASE_URL}qna_model/model.json`,
           window.location.origin,
         ).toString();
-        console.log("modelUrl",modelUrl)
         const loadedModel = await qna.load({ modelUrl, fromTFHub: false });
-        console.log("loadedChatModel",loadedModel)
         bertModel.current = loadedModel;
         setModelSetup('done');
         return true;
@@ -183,9 +181,8 @@ export default function Chat() {
     }
 
     setMessages(prevMessages => [...prevMessages, { type: "user", text }]);
-      bertModel?.current.findAnswers(text, initialPassage)
-      .then((answers: any[]) => {
-        console.log('Answers: ', answers);
+    bertModel.current.findAnswers(text, initialPassage)
+      .then((answers) => {
         setMessages(prevMessages => [...prevMessages, { type: "bert", text: answers[0]?.text || "...mmm I don't know" }]);
       })
       .catch((error: unknown) => {

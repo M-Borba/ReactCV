@@ -1,4 +1,5 @@
 import Avatar from '@mui/material/Avatar';
+import SmartToyIcon from '@mui/icons-material/SmartToy';
 import { deepOrange } from '@mui/material/colors';
 import { makeStyles } from '@mui/styles';
 
@@ -99,7 +100,7 @@ const useStyles = makeStyles(() =>({
     },
 
     orange: {
-      color: deepOrange[500],
+      color: "#fff",
       backgroundColor: deepOrange[500],
     },
     displayName: {
@@ -107,17 +108,19 @@ const useStyles = makeStyles(() =>({
     }
   }));
 
-export const BertMessage = (props:any) => {
+type MessageProps = { message?: string; onClick?: () => void };
+
+export const BertMessage = (props: MessageProps) => {
   const message = props.message ? props.message : "no message";
   const classes = useStyles();
   return (
     <>
       <div className={classes.messageRow}>
-        <Avatar
-          alt="BERT"
-          className={classes.orange}
-          src="https://banner2.cleanpng.com/20180430/zwq/kisspng-bert-ernie-big-bird-count-von-count-oscar-the-grou-5ae7a032e87b11.8855431815251292669523.jpg"
-        ></Avatar>
+        {/* Was a hotlinked clipart image that now redirects to an HTML page,
+            so every answer showed an empty orange circle. */}
+        <Avatar alt="BERT" className={classes.orange}>
+          <SmartToyIcon fontSize="small" />
+        </Avatar>
         <div>
           <div className={classes.displayName}>BERT</div>
           <div className={classes.messageBlue}>
@@ -130,7 +133,7 @@ export const BertMessage = (props:any) => {
     </>
   );
 };
-export const UserMessage = (props:any) => {
+export const UserMessage = (props: MessageProps) => {
   const classes = useStyles();
   const message = props.message ? props.message : "no message";
   return (

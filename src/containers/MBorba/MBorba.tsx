@@ -93,7 +93,7 @@ const demos: DemoDefinition[] = [
       'The model only answers from that embedded passage, so the UX is intentionally scoped instead of pretending to be a general assistant.',
       'It also shows where model limits appear, so the UX sets expectations while staying useful.',
     ],
-    tech: ['Transformers.js', 'TensorFlow.js QnA', 'React', 'MUI'],
+    tech: ['TensorFlow.js QnA', 'MobileBERT', 'React', 'MUI'],
     githubUrl: 'https://github.com/M-Borba/ReactCV/tree/main/src/components/BertChat',
     loadingLabel: 'Loading profile assistant...',
     minHeight: 520,
