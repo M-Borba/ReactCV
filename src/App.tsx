@@ -62,15 +62,41 @@ const getDesignTokens = (mode: PaletteMode): ThemeOptions => ({
   },
 });
 
+const COLOR_MODE_KEY = 'color-mode';
+
+/** The visitor's own pick from an earlier visit, if any. */
+function storedColorMode(): PaletteMode | null {
+  try {
+    const value = window.localStorage.getItem(COLOR_MODE_KEY);
+    return value === 'light' || value === 'dark' ? value : null;
+  } catch {
+    return null; // storage blocked (private mode, sandboxed iframe)
+  }
+}
+
 function App() {
-  const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
-  const [mode, setMode] = useState<PaletteMode>(prefersDarkMode ? 'dark' : 'light');
+  // noSsr reads the media query on the first render. Without it the first
+  // answer is always false, and since that answer seeded the state, the page
+  // opened in light mode even on a system set to dark.
+  const prefersDarkMode = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true });
+  const [chosenMode, setChosenMode] = useState<PaletteMode | null>(storedColorMode);
+  const mode: PaletteMode = chosenMode ?? (prefersDarkMode ? 'dark' : 'light');
   const theme = useMemo(() => createTheme(getDesignTokens(mode)), [mode]);
+
+  const toggleMode = () => {
+    const next: PaletteMode = mode === 'light' ? 'dark' : 'light';
+    setChosenMode(next);
+    try {
+      window.localStorage.setItem(COLOR_MODE_KEY, next);
+    } catch {
+      // Not remembered across visits, but still switched for this one.
+    }
+  };
 
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <ColorModeButton onClick={() => setMode(mode === 'light' ? 'dark' : 'light')} />
+      <ColorModeButton onClick={toggleMode} />
       <MBorba />
       <StickyFooter />
     </ThemeProvider>

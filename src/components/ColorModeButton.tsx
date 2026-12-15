@@ -3,7 +3,7 @@ import Brightness7Icon from '@mui/icons-material/Brightness7';
 import IconButton from '@mui/material/IconButton';
 import { useTheme} from '@mui/material/styles';
 
-const ColorModeButton = ({onClick}:any) => {
+const ColorModeButton = ({ onClick }: { onClick: () => void }) => {
  const theme = useTheme();
     return (
     <IconButton  
