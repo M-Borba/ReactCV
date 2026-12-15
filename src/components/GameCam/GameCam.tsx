@@ -24,13 +24,19 @@ const junkFoodList = ['\u{1F354}', '\u{1F355}', '\u{1F35F}'];
 const gameVelocity = 200;
 const foodWidth = 50;
 const gameTime = 40000;
-const initialGameState = {
+/**
+ * A new object every time. There used to be one shared constant that every
+ * round mutated, so a "reset" handed back the same object: the food still
+ * falling at the end of a round reappeared in the next one, and the first
+ * round's photo was never replaced.
+ */
+const newGameState = (showLandMarks = false): GameState => ({
   healthyFood: [],
   junkFood: [],
-  showLandMarks: false,
+  showLandMarks,
   time: -1,
   capturedImage: '',
-};
+});
 const initialGameScore = {
   junkEaten: 0,
   healthyEaten: 0,
@@ -60,15 +66,18 @@ function randomIntFromInterval(min: number, max: number) {
 }
 
 const GameCamComponent = () => {
-  const videoRef = useRef<any>();
-  const canvasRef = useRef<any>();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [setup, setGameSetup] = useState<GameSetup>('notStarted');
   const [gameScore, setGameScore] = useState<GameScore>(initialGameScore);
   const [isMouthOpen, setIsMouthOpen] = useState(false);
   const [setupErrorMessage, setSetupErrorMessage] = useState('');
-  const detectionInterval = useRef<any>();
-  const gameState = useRef<GameState>(initialGameState);
-  const detector = useRef<any>();
+  // Mirrors of values the game loop keeps in `gameState` (a ref, which does
+  // not re-render), for the parts of the screen that show them.
+  const [showLandMarks, setShowLandMarks] = useState(false);
+  const [gameOver, setGameOver] = useState(false);
+  const gameState = useRef<GameState>(newGameState());
+  const detector = useRef<faceLandmarksDetection.FaceLandmarksDetector | null>(null);
 
   const addRandomJunkFood = () => {
     const canvas = canvasRef.current as HTMLCanvasElement;
@@ -84,8 +93,8 @@ const GameCamComponent = () => {
   const startGame = () => {
     if (gameState.current.time === -1) {
       setGameScore(initialGameScore);
-      gameState.current = initialGameState;
-      gameState.current.time = 0;
+      setGameOver(false);
+      gameState.current = { ...newGameState(gameState.current.showLandMarks), time: 0 };
     }
   };
 
@@ -122,11 +131,9 @@ const GameCamComponent = () => {
       }
 
       if (eatingFood) {
-        if (!gameState.current.capturedImage && 3 * gameState.current.time > gameTime / gameVelocity) {
-          const video = videoRef.current;
-          if (context) {
-            context.drawImage(video, 0, 0, canvas.width, canvas.height);
-          }
+        const video = videoRef.current;
+        if (!gameState.current.capturedImage && video && 3 * gameState.current.time > gameTime / gameVelocity) {
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
           const imageDataURL = canvas.toDataURL('image/png');
           gameState.current.capturedImage = imageDataURL;
         }
@@ -151,11 +158,18 @@ const GameCamComponent = () => {
     const canvas = canvasRef.current as HTMLCanvasElement;
     const canvasContext = canvas?.getContext('2d');
 
-    if (gameState.current.time > gameTime / gameVelocity || gameState.current.time === -1) {
-      gameState.current.time = -1;
+    if (gameState.current.time === -1) return; // no round in progress
+
+    if (gameState.current.time > gameTime / gameVelocity) {
+      // Round over: clear the board, keep the photo for the end card and
+      // leave the score on screen (it used to be zeroed right here, so the
+      // final score was never seen). startGame resets both.
       canvasContext?.clearRect(0, 0, canvas.width, canvas.height);
-      setGameScore(initialGameScore);
-      gameState.current = initialGameState;
+      gameState.current = {
+        ...newGameState(gameState.current.showLandMarks),
+        capturedImage: gameState.current.capturedImage,
+      };
+      setGameOver(true);
       return;
     }
 
@@ -165,8 +179,9 @@ const GameCamComponent = () => {
       addRandomJunkFood();
     }
 
-    if (detector.current?.estimateFaces) {
-      detector.current.estimateFaces(videoRef.current).then((result: any[]) => {
+    const video = videoRef.current;
+    if (detector.current && video) {
+      detector.current.estimateFaces(video).then((result) => {
         canvasContext?.clearRect(0, 0, canvas.width, canvas.height);
 
         if (result[0]) {
@@ -226,12 +241,28 @@ const GameCamComponent = () => {
     }
   };
 
+  // The interval calls the latest gameLoop rather than the first render's.
+  const gameLoopRef = useRef(gameLoop);
   useEffect(() => {
-    let mediaStream: MediaStream;
+    gameLoopRef.current = gameLoop;
+  });
+
+  useEffect(() => {
+    // Set when this effect is cleaned up. Setup is async, so anything it
+    // finishes afterwards (camera stream, detector, loop) is released here
+    // instead of left running: under StrictMode that used to mean two game
+    // loops, and the game ran at double speed.
+    let cancelled = false;
+    let mediaStream: MediaStream | null = null;
+    let interval: ReturnType<typeof setInterval> | undefined;
 
     const setupWebcam = async () => {
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        if (cancelled) {
+          mediaStream.getTracks().forEach((track) => track.stop());
+          return;
+        }
         if (videoRef.current) {
           videoRef.current.srcObject = mediaStream;
           videoRef.current.onloadedmetadata = () => {
@@ -246,32 +277,34 @@ const GameCamComponent = () => {
           refineLandmarks: true,
         };
 
-        await faceLandmarksDetection.createDetector(model, detectorConfig).then((det) => {
-          detector.current = det;
-        });
+        const det = await faceLandmarksDetection.createDetector(model, detectorConfig);
+        if (cancelled) {
+          det.dispose();
+          return;
+        }
+        detector.current = det;
 
         setSetupErrorMessage('');
         setGameSetup('setUpDone');
 
-        const interval = setInterval(() => gameLoop(), gameVelocity);
-        detectionInterval.current = interval;
+        interval = setInterval(() => gameLoopRef.current(), gameVelocity);
       } catch (error) {
+        if (cancelled) return;
         console.log('Error seting up webcam and model:', error);
         setSetupErrorMessage(getWebcamErrorMessage(error));
         setGameSetup('error');
       }
     };
 
-    if (setup === 'notStarted') {
-      setGameSetup('settingUp');
-      setupWebcam();
-    }
+    setGameSetup('settingUp');
+    setupWebcam();
 
     return () => {
-      if (mediaStream instanceof MediaStream) {
-        mediaStream.getTracks().forEach((track) => track.stop());
-      }
-      clearInterval(detectionInterval.current);
+      cancelled = true;
+      mediaStream?.getTracks().forEach((track) => track.stop());
+      clearInterval(interval);
+      detector.current?.dispose();
+      detector.current = null;
     };
   }, []);
 
@@ -307,16 +340,18 @@ const GameCamComponent = () => {
             <button onClick={startGame}>Play</button>
             <button
               onClick={() => {
-                gameState.current.showLandMarks = !gameState.current.showLandMarks;
+                const next = !gameState.current.showLandMarks;
+                gameState.current.showLandMarks = next;
+                setShowLandMarks(next);
               }}
             >
-              {gameState.current.showLandMarks ? 'Hide LandMarks' : 'Show LandMarks'}
+              {showLandMarks ? 'Hide LandMarks' : 'Show LandMarks'}
             </button>
           </div>
         </>
       )}
 
-      {gameState.current.capturedImage && gameState.current.time === -1 && (
+      {gameOver && gameState.current.capturedImage && (
         <div className="fixed-center">
           <div className="photograph">
             <img

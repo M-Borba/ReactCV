@@ -17,9 +17,9 @@ export interface BoundingBox {
 }
 
 
-export function drawFood(food:Food,foodWidth:number,canvasContext:any,showLandMarks:boolean){
+export function drawFood(food:Food,foodWidth:number,canvasContext:CanvasRenderingContext2D,showLandMarks:boolean){
       canvasContext.font = `${foodWidth}px serif`
-      canvasContext.fillText(food.char, food.x , food.y)
+      canvasContext.fillText(food.char ?? "", food.x , food.y)
       if(showLandMarks){
         canvasContext.strokeStyle = 'green';
         canvasContext.lineWidth = 2;
@@ -47,8 +47,8 @@ export function distance(a: Food, b: Food): number {
 }
 
 export interface GameState { 
-  junkFood:any[]
-  healthyFood:any[]
+  junkFood:Food[]
+  healthyFood:Food[]
   showLandMarks:boolean
   time:number
   capturedImage:string
