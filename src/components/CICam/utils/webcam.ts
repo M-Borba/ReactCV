@@ -11,20 +11,16 @@ export class Webcam {
       throw new Error("WEBCAM_UNSUPPORTED");
     }
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: "environment",
-        },
-      });
-      if (videoRef) {
-        videoRef.srcObject = stream;
-      }
-      return stream;
-    } catch (error) {
-      throw error;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: "environment",
+      },
+    });
+    if (videoRef) {
+      videoRef.srcObject = stream;
     }
+    return stream;
   };
 
   /**

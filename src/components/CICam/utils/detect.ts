@@ -7,6 +7,13 @@ const FRONT_LABELS = new Set(["front", "front_old"]);
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
+/** The most confident ID-card front in a frame, in source-pixel coordinates. */
+export type FrontDetection = {
+  label: string;
+  score: number;
+  bbox: { x: number; y: number; width: number; height: number };
+};
+
 /**
  * Preprocess image / frame before forwarded into the model
  * @param {HTMLVideoElement|HTMLImageElement} source
@@ -50,7 +57,7 @@ export const detect = async (
   canvasRef: HTMLCanvasElement,
   getConfidenceThreshold: () => number,
   callback: () => void = () => {},
-  onDetection: (detection: any) => void = () => {},
+  onDetection: (detection: FrontDetection | null) => void = () => {},
 ) => {
   const [modelWidth, modelHeight] = model.inputShape.slice(1, 3); // get model width and height
 
@@ -105,7 +112,7 @@ export const detect = async (
 
   const sourceWidth = (source as HTMLVideoElement).videoWidth || (source as HTMLImageElement).naturalWidth || source.width;
   const sourceHeight = (source as HTMLVideoElement).videoHeight || (source as HTMLImageElement).naturalHeight || source.height;
-  let bestFrontDetection = null;
+  let bestFrontDetection: FrontDetection | null = null;
 
   const confidenceThreshold = getConfidenceThreshold();
 
@@ -151,7 +158,7 @@ export const detectVideo = (
   model: { net: tf.GraphModel; inputShape: number[] },
   canvasRef: HTMLCanvasElement,
   getConfidenceThreshold: () => number = () => 0.5,
-  onDetection: (detection: any) => void = () => {},
+  onDetection: (detection: FrontDetection | null) => void = () => {},
 ) => {
   let isCancelled = false;
   let frameId: number | null = null;

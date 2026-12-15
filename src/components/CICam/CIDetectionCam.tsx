@@ -2,15 +2,23 @@ import { useState, useEffect, useRef } from "react";
 import * as tf from "@tensorflow/tfjs";
 import "@tensorflow/tfjs-backend-webgl"; // set backend to webgl
 import CircularProgress from "@mui/material/CircularProgress";
-import { detectVideo } from "./utils/detect";
+import { detectVideo, type FrontDetection } from "./utils/detect";
 import Slider from "@mui/material/Slider";
 import { Webcam } from "./utils/webcam";
 import "./app.css";
 
-// Declare Tesseract on window
+/** The slice of Tesseract.js (loaded from the CDN at runtime) this demo uses. */
+type TesseractEngine = {
+  recognize: (
+    image: HTMLCanvasElement,
+    lang: string,
+    options?: Record<string, string>,
+  ) => Promise<{ data?: { text?: string } }>;
+};
+
 declare global {
   interface Window {
-    Tesseract: any;
+    Tesseract?: TesseractEngine;
   }
 }
 
@@ -43,9 +51,8 @@ const formatIdentityDigits = (digits: string = "") => {
 };
 
 const parseIdentityNumber = (rawText: string = "") => {
-  console.log("rawText", rawText)
   const identityMatch = rawText.match(
-    /(?:N[°ºo]?\s*(?:DE\s*)?IDENTIDAD|NUM(?:ERO)?\s*DE\s*IDENTIDAD|CI)\s*[:\-]?\s*([0-9.\- ]{6,})/i,
+    /(?:N[°ºo]?\s*(?:DE\s*)?IDENTIDAD|NUM(?:ERO)?\s*DE\s*IDENTIDAD|CI)\s*[:-]?\s*([0-9.\- ]{6,})/i,
   );
 
   const pickDigits = (value = "") => (value.match(/\d/g) || []).join("");
@@ -61,7 +68,7 @@ const parseIdentityNumber = (rawText: string = "") => {
   return formatIdentityDigits(best || "");
 };
 
-const loadTesseract = async () => {
+const loadTesseract = async (): Promise<TesseractEngine> => {
   if (window.Tesseract) return window.Tesseract;
 
   const existingScript = document.querySelector(`script[src="${TESSERACT_CDN_URL}"]`);
@@ -97,6 +104,7 @@ const loadTesseract = async () => {
     );
   });
 
+  if (!window.Tesseract) throw new Error("Unable to load OCR engine");
   return window.Tesseract;
 };
 
@@ -130,7 +138,6 @@ const CIDetectionCam = () => {
     net: null,
     inputShape: [1, 0, 0, 3],
   }); // init model & input shape
-  const webcam = new Webcam(); // webcam handler
 
   // references
   const cameraRef = useRef<HTMLVideoElement>(null);
@@ -150,18 +157,24 @@ const CIDetectionCam = () => {
 
   useEffect(() => {
     let isMounted = true;
+    let loadedNet: tf.GraphModel | null = null;
+    const webcam = new Webcam();
+    // The <video> this effect opened, so cleanup closes that one.
+    const video = cameraRef.current;
 
     const initializeDemo = async () => {
       try {
-        await webcam.open(cameraRef.current);
+        await webcam.open(video);
 
-        if (cameraRef.current) {
-          cameraRef.current.style.display = "block";
+        if (video) {
+          video.style.display = "block";
         }
 
         await tf.ready();
+        // BASE_URL, not window.location.href: a #hash, a ?query or a trailing
+        // slash in the page URL used to end up inside the model path.
         const yolov8 = await tf.loadGraphModel(
-          `${window.location.href}/${modelName}_modelv3/model.json`,
+          `${import.meta.env.BASE_URL}${modelName}_modelv3/model.json`,
           {
             onProgress: () => {
               if (isMounted) {
@@ -170,12 +183,14 @@ const CIDetectionCam = () => {
             },
           },
         ); // load model
+        loadedNet = yolov8;
 
         const dummyInput = tf.ones(yolov8.inputs[0].shape!);
         const warmupResults = yolov8.execute(dummyInput);
+        tf.dispose([warmupResults, dummyInput]); // cleanup memory
 
         if (!isMounted) {
-          tf.dispose([warmupResults, dummyInput]);
+          yolov8.dispose();
           return;
         }
 
@@ -185,8 +200,6 @@ const CIDetectionCam = () => {
           net: yolov8,
           inputShape: yolov8.inputs[0].shape!,
         }); // set model & input shape
-
-        tf.dispose([warmupResults, dummyInput]); // cleanup memory
       } catch (error) {
         console.log("Error initializing webcam or model:", error);
         if (isMounted) {
@@ -204,11 +217,10 @@ const CIDetectionCam = () => {
         stopDetectionRef.current();
         stopDetectionRef.current = null;
       }
-      webcam.close(cameraRef.current);
-      // Cleanup the model
-      if (model.net) {
-        model.net.dispose();
-      }
+      webcam.close(video);
+      // `model` in here is still the first render's (net: null), so it never
+      // freed anything: dispose the model this effect loaded instead.
+      loadedNet?.dispose();
     };
   }, []);
 
@@ -226,7 +238,7 @@ const CIDetectionCam = () => {
       { net: model.net, inputShape: model.inputShape },
       canvasRef.current,
       () => thresholdRef.current,
-      async (bestFrontDetection: any) => {
+      async (bestFrontDetection: FrontDetection | null) => {
         if (!bestFrontDetection) {
           if (!isOcrBusyRef.current) {
             setOcrStatus("Esperando frente de CI...");
