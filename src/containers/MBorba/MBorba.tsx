@@ -26,7 +26,7 @@ const SCHOLARSHIP_DOWNLOAD_URL = '/ReporteEscolaridadEgreso.pdf';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/martin-borba-l%C3%B3pez-923ba2180/';
 
 const loadGameCam = () => import('../../components/GameCam/GameCam');
-const loadChat = () => import('../../components/BertChat/Chat');
+const loadChat = () => import('../../components/ProfileChat/Chat');
 const loadCIDetectionCam = () => import('../../components/CICam/CIDetectionCam.tsx');
 
 type DemoDefinition = {
@@ -86,32 +86,33 @@ const demos: DemoDefinition[] = [
     title: 'Profile Q&A Assistant',
     icon: <SmartToyIcon fontSize="small" />,
     summary:
-      'Transformer-powered question answering over my profile. It offers a faster way to explore key details than scanning static text, using a fixed background passage embedded directly in the browser.',
+      'A small language model running entirely in your browser that answers questions about my background. No server and no API key: the prompt and the answer never leave the page.',
     whyBuilt: [
-      'Built to package my background into a searchable conversational layer instead of relying only on static text.',
-      'The product idea is simple: expose transformer inference directly in the browser through a practical interface.',
-      'The model only answers from that embedded passage, so the UX is intentionally scoped instead of pretending to be a general assistant.',
-      'It also shows where model limits appear, so the UX sets expectations while staying useful.',
+      'Built to package my background into a conversational layer instead of relying only on static text.',
+      'LFM2.5 350M runs on WebGPU in a Web Worker through Transformers.js, streaming tokens as they are generated. Without WebGPU it degrades to keyword answers.',
+      'It only answers from a short profile embedded in the prompt and says so when it does not know, so the UX is intentionally scoped instead of pretending to be a general assistant.',
+      'The download is opt-in (about 260 MB, cached afterwards), which keeps the CV itself light.',
     ],
-    tech: ['TensorFlow.js QnA', 'MobileBERT', 'React', 'MUI'],
-    githubUrl: 'https://github.com/M-Borba/ReactCV/tree/main/src/components/BertChat',
+    tech: ['Transformers.js', 'LFM2.5 350M', 'WebGPU', 'Web Worker', 'React'],
+    githubUrl: 'https://github.com/M-Borba/ReactCV/tree/main/src/components/ProfileChat',
     loadingLabel: 'Loading profile assistant...',
     minHeight: 520,
     loader: loadChat,
   },
   {
-    title: 'Computer Vision Detection Demo',
+    title: 'ID Card Detection and OCR Demo',
     icon: <VisibilityIcon fontSize="small" />,
     summary:
-      'Webcam inference pipeline for defect detection with threshold controls. It highlights model serving, warmup, and user-visible confidence tuning.',
+      'Webcam pipeline that finds the front of a Uruguayan ID card with a YOLOv8 model and reads its number with OCR, with a confidence threshold you can tune. Everything runs in the browser.',
     whyBuilt: [
       'Built as a direct bridge between thesis-style vision work and front-end product delivery.',
       'The goal was to show ML predictions in a UI that stakeholders can inspect, tune, and reason about.',
+      'Detection and OCR are chained: once a card is found, the crop goes to Tesseract.js to read the ID number.',
       'It also makes reliability tradeoffs visible when webcam access or device performance becomes the limiting factor.',
     ],
-    tech: ['TensorFlow.js', 'YOLOv8 GraphModel', 'WebGL', 'React'],
+    tech: ['TensorFlow.js', 'YOLOv8 GraphModel', 'Tesseract.js', 'WebGL', 'React'],
     githubUrl: 'https://github.com/M-Borba/ReactCV/tree/main/src/components/CICam',
-    loadingLabel: 'Loading CV detection demo...',
+    loadingLabel: 'Loading ID card detection demo...',
     minHeight: 520,
     loader: loadCIDetectionCam,
   },

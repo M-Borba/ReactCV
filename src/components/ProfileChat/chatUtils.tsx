@@ -1,4 +1,4 @@
 export interface Message {
-  type: 'bert' | 'user';
+  type: 'bot' | 'user';
   text: string; 
 }

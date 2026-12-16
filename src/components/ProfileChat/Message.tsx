@@ -110,19 +110,17 @@ const useStyles = makeStyles(() =>({
 
 type MessageProps = { message?: string; onClick?: () => void };
 
-export const BertMessage = (props: MessageProps) => {
+export const BotMessage = (props: MessageProps) => {
   const message = props.message ? props.message : "no message";
   const classes = useStyles();
   return (
     <>
       <div className={classes.messageRow}>
-        {/* Was a hotlinked clipart image that now redirects to an HTML page,
-            so every answer showed an empty orange circle. */}
-        <Avatar alt="BERT" className={classes.orange}>
+        <Avatar alt="Assistant" className={classes.orange}>
           <SmartToyIcon fontSize="small" />
         </Avatar>
         <div>
-          <div className={classes.displayName}>BERT</div>
+          <div className={classes.displayName}>Assistant</div>
           <div className={classes.messageBlue}>
             <div>
               <p className={classes.messageContent}>{message}</p>

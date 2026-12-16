@@ -19,13 +19,13 @@ const useStyles = makeStyles(() => ({
   },
 }));
 
-export const TextInput = ({ handleSubmit }: { handleSubmit: (text: string) => void }) => {
+export const TextInput = ({ handleSubmit, disabled = false }: { handleSubmit: (text: string) => void; disabled?: boolean }) => {
   const classes = useStyles();
   const [text, setText] = useState("")
 
   const localSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!text) return
+    if (!text.trim() || disabled) return
     handleSubmit(text)
     setText("")
   }
@@ -35,7 +35,9 @@ export const TextInput = ({ handleSubmit }: { handleSubmit: (text: string) => vo
       <form className={classes.wrapForm} noValidate autoComplete="off" onSubmit={localSubmit}>
         <TextField
           id="standard-text"
-          label="Chat with MBert"
+          label="Ask about Martín"
+          disabled={disabled}
+          onKeyDown={(e: React.KeyboardEvent) => { if (e.key === "Enter" && !e.shiftKey) localSubmit(e) }}
           className={classes.wrapText}
           multiline
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setText(e.target.value) }}
@@ -48,6 +50,7 @@ export const TextInput = ({ handleSubmit }: { handleSubmit: (text: string) => vo
          color="primary"
          className={classes.button}
          onClick={localSubmit}
+         disabled={disabled}
          sx={{margin:"1%"}}
         >
           <SendIcon />

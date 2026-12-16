@@ -7,6 +7,8 @@ import mediaPipePlugin from './mediaPipePlugin'
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), mediaPipePlugin()],
+  // The chat model runs in a module worker that imports Transformers.js.
+  worker: { format: 'es' },
   build: {
     commonjsOptions: {
       transformMixedEsModules: true,
