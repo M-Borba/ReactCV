@@ -114,7 +114,7 @@ export default function Chat() {
   const [model, setModel] = useState<ModelState>({ status: 'idle' });
   const [busy, setBusy] = useState(false);
   const worker = useRef<Worker | null>(null);
-  const messagesEnd = useRef<HTMLDivElement | null>(null);
+  const messagesBox = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const instance = new Worker(new URL('./llm.worker.ts', import.meta.url), { type: 'module' });
@@ -157,7 +157,9 @@ export default function Chat() {
   }, []);
 
   useEffect(() => {
-    messagesEnd.current?.scrollIntoView({ block: 'nearest' });
+    // Scroll only the message box: scrollIntoView also moved the whole page on every token.
+    const box = messagesBox.current;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [messages]);
 
   const loadModel = () => {
@@ -217,12 +219,11 @@ export default function Chat() {
         </div>
       )}
       <Paper className={classes.paper}>
-        <Paper id="style-1" className={classes.messagesBody}>
+        <Paper id="style-1" ref={messagesBox} className={classes.messagesBody}>
           {messages.map((msg, index) =>
             msg.type === 'bot' ?
             <BotMessage message={msg.text || '...'} key={index} /> :
             <UserMessage message={msg.text} key={index} />)}
-          <div ref={messagesEnd} />
         </Paper>
         <TextInput handleSubmit={onSubmit} disabled={!canAsk || busy} />
       </Paper>
