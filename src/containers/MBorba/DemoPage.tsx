@@ -89,7 +89,7 @@ function DemoPage() {
               borderRadius: 4,
               border: `1px solid ${colors.line}`,
               background: t.demoFrameBackground,
-              p: { xs: 1.25, md: 1.75 },
+              p: { xs: 0.75, md: 1.75 },
             }}
           >
             {/* key: a fresh demo (and gate) when moving between demo pages. */}

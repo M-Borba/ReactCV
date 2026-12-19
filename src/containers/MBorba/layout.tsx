@@ -47,7 +47,7 @@ export function PageShell({ t, children }: { t: PortfolioTheme; children: ReactN
               pointerEvents: 'none',
             }}
           />
-          <Stack spacing={{ xs: 6, md: 8 }} sx={{ position: 'relative', zIndex: 1, p: { xs: 3, md: 5 } }}>
+          <Stack spacing={{ xs: 6, md: 8 }} sx={{ position: 'relative', zIndex: 1, p: { xs: 2, md: 5 } }}>
             {children}
           </Stack>
         </Box>

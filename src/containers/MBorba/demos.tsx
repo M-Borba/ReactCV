@@ -1,4 +1,5 @@
 import type { ComponentType, ReactElement } from 'react';
+import BrushIcon from '@mui/icons-material/Brush';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import SportsEsportsIcon from '@mui/icons-material/SportsEsports';
 import VisibilityIcon from '@mui/icons-material/Visibility';
@@ -20,6 +21,23 @@ export type DemoDefinition = {
 };
 
 export const demos: DemoDefinition[] = [
+  {
+    slug: 'sketch',
+    title: 'Sketch Guessing Game',
+    icon: <BrushIcon fontSize="small" />,
+    summary:
+      'Draw something and a neural network I trained guesses what it is while you draw, out of 345 things. In game mode it gets a word, you get 20 seconds to make it guess.',
+    whyBuilt: [
+      'A small CNN trained in PyTorch on 1.7M doodles from the Quick, Draw! dataset, then exported to a 1 MB file of float16 weights.',
+      'Inference is hand-written TypeScript (convolutions, pooling, dense layers): no ML runtime to download. A guess, bitmap included, takes about 20 ms on a laptop, so it runs while the pen moves.',
+      'The strokes are turned into the same 28x28 bitmap the dataset uses (scaled, centered, same line width), which matters more for accuracy than the model itself.',
+    ],
+    tech: ['PyTorch', 'CNN', 'TypeScript', 'Canvas', 'React'],
+    githubUrl: 'https://github.com/M-Borba/ReactCV/tree/main/src/components/SketchGame',
+    loadingLabel: 'Loading sketch game...',
+    minHeight: 560,
+    loader: () => import('../../components/SketchGame/SketchGame'),
+  },
   {
     slug: 'face-mesh',
     title: 'Face Mesh Interaction Demo',

@@ -20,6 +20,7 @@ copy of `index.html` at each demo path (the `demo-pages` plugin in
 
 | Demo | Code | Model | Weights |
 | --- | --- | --- | --- |
+| Sketch guessing game: draw, and it guesses which of 345 things it is | `src/components/SketchGame` | A small CNN trained here (`training/sketch/`) on Quick, Draw! bitmaps, run by hand-written TypeScript inference | `public/sketch_model/` (float16, about 1 MB) |
 | Picky eater game: open your mouth to eat the falling food | `src/components/GameCam` | MediaPipe Face Mesh through `@tensorflow-models/face-landmarks-detection` | `public/face_mesh/` |
 | Profile Q&A: ask about the CV in plain language | `src/components/ProfileChat` | LFM2.5 350M through Transformers.js on WebGPU, in a Web Worker, answering from the profile in `profile.ts` | Hugging Face (`onnx-community/LFM2.5-350M-ONNX`, about 260 MB, downloaded on demand and cached) |
 | ID card detection: finds the front of a Uruguayan ID card and reads its number | `src/components/CICam` | YOLOv8 exported to a TF.js graph model; the number is read with Tesseract.js | `public/ci_detection_modelv3/` |
@@ -33,6 +34,14 @@ needs WebGPU; without it the chat answers with the closest line of the
 profile. Qwen2.5 0.5B was tried first: its q4f16 build produced garbage on
 WebGPU and its q8 build took about 40 s per answer. LFM2.5's quantized
 builds do not run on the WASM backend, hence no CPU fallback.
+
+The sketch model is trained with PyTorch from `training/sketch/`:
+`download.py` fetches the first 5500 bitmaps of each category with HTTP range
+requests, `train.py` trains it and exports `model.bin`, `model.json` and test
+vectors, and `game_words.py` adds the categories it recognizes best as the
+game's words. Copy `model.bin` and `model.json` to `public/sketch_model/`.
+The dataset is [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset)
+by Google, CC BY 4.0.
 
 ## Running it
 
