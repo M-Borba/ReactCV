@@ -4,6 +4,7 @@ import Button from '@mui/material/Button';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import { makeStyles } from '@mui/styles';
+import BlurGate from '../BlurGate';
 import { TextInput } from "./TextInput";
 import { BotMessage, UserMessage } from "./Message";
 import { Message } from './chatUtils';
@@ -187,62 +188,66 @@ export default function Chat() {
 
   const canAsk = model.status === 'ready' || model.status === 'failed';
 
+  const downloading = model.status === 'loading' && model.total > 0 && model.loaded < model.total;
+
+  const overlay = model.status === 'loading' ? (
+    <>
+      {downloading
+        ? `Downloading the model: ${formatMb(model.loaded)} of ${formatMb(model.total)}`
+        : 'Starting the model...'}
+      <LinearProgress
+        sx={{ mt: 1.5 }}
+        variant={downloading ? 'determinate' : 'indeterminate'}
+        value={downloading ? (100 * model.loaded) / model.total : 0}
+      />
+    </>
+  ) : (
+    <>
+      The assistant is LFM2.5 350M, a small language model that runs inside your browser on
+      WebGPU. The first time it downloads about 260 MB from Hugging Face; after that it is
+      cached. Nothing you type leaves this page.
+      <Stack direction="row" justifyContent="center" sx={{ mt: 2 }}>
+        <Button variant="contained" onClick={loadModel}>Load the model</Button>
+      </Stack>
+    </>
+  );
+
   return (
-    <div className={classes.container}>
-      {model.status === 'idle' && (
-        <div className={classes.helperText}>
-          The assistant is LFM2.5 350M, a small language model running inside your browser
-          on WebGPU. The first time it downloads about
-          260 MB from Hugging Face; after that it is cached. Nothing you type leaves this page.
-          <Stack direction="row" sx={{ mt: 1.5 }}>
-            <Button variant="contained" onClick={loadModel}>Load the model</Button>
-          </Stack>
-        </div>
-      )}
-      {model.status === 'loading' && (
-        <div className={classes.helperText}>
-          {model.total > 0 && model.loaded < model.total
-            ? `Downloading the model: ${formatMb(model.loaded)} of ${formatMb(model.total)}`
-            : 'Starting the model...'}
-          <LinearProgress
-            sx={{ mt: 1 }}
-            variant={model.total > 0 && model.loaded < model.total ? 'determinate' : 'indeterminate'}
-            value={model.total > 0 ? (100 * model.loaded) / model.total : 0}
-          />
-        </div>
-      )}
-      {model.status === 'failed' && (
-        <div className={classes.helperText}>
-          {model.noWebGpu
-            ? 'This browser has no WebGPU (try a recent Chrome, Edge or Safari), so answers are just the closest line of the profile.'
-            : 'The model could not load here, so answers are just the closest line of the profile.'}
-        </div>
-      )}
-      <Paper className={classes.paper}>
-        <Paper id="style-1" ref={messagesBox} className={classes.messagesBody}>
-          {messages.map((msg, index) =>
-            msg.type === 'bot' ?
-            <BotMessage message={msg.text || '...'} key={index} /> :
-            <UserMessage message={msg.text} key={index} />)}
-        </Paper>
-        <TextInput handleSubmit={onSubmit} disabled={!canAsk || busy} />
-      </Paper>
-      <Stack
-        width="100%"
-        spacing={2}
-        sx={{
-          maxHeight: '90%',
-          overflowY: 'auto',
-          scrollbarWidth: "none",
-          opacity: canAsk && !busy ? 1 : 0.6,
-        }}
-      >
-        {questionSamples.map((question) =>
-          <div style={{ cursor: canAsk && !busy ? "pointer" : "default" }} key={question}>
-            <UserMessage message={question} onClick={() => onSubmit(question)} />
+    <BlurGate active={model.status === 'idle' || model.status === 'loading'} overlay={overlay}>
+      <div className={classes.container}>
+        {model.status === 'failed' && (
+          <div className={classes.helperText}>
+            {model.noWebGpu
+              ? 'This browser has no WebGPU (try a recent Chrome, Edge or Safari), so answers are just the closest line of the profile.'
+              : 'The model could not load here, so answers are just the closest line of the profile.'}
           </div>
         )}
-      </Stack>
-    </div>
+        <Paper className={classes.paper}>
+          <Paper id="style-1" ref={messagesBox} className={classes.messagesBody}>
+            {messages.map((msg, index) =>
+              msg.type === 'bot' ?
+              <BotMessage message={msg.text || '...'} key={index} /> :
+              <UserMessage message={msg.text} key={index} />)}
+          </Paper>
+          <TextInput handleSubmit={onSubmit} disabled={!canAsk || busy} />
+        </Paper>
+        <Stack
+          width="100%"
+          spacing={2}
+          sx={{
+            maxHeight: '90%',
+            overflowY: 'auto',
+            scrollbarWidth: "none",
+            opacity: canAsk && !busy ? 1 : 0.6,
+          }}
+        >
+          {questionSamples.map((question) =>
+            <div style={{ cursor: canAsk && !busy ? "pointer" : "default" }} key={question}>
+              <UserMessage message={question} onClick={() => onSubmit(question)} />
+            </div>
+          )}
+        </Stack>
+      </div>
+    </BlurGate>
   );
 }

@@ -1,14 +1,22 @@
 # ReactCV
 
-Martín Borba López's CV as a single page, with three machine learning demos
-that run entirely in the visitor's browser: no server, no API keys.
+Martín Borba López's CV, with three machine learning demos that run entirely
+in the visitor's browser: no server, no API keys. The home page has the CV and
+a card per demo; each demo has its own page at `/demos/<slug>`.
 
 Built with Vite, React 18, TypeScript, MUI, TensorFlow.js and Transformers.js.
 
 ## The demos
 
-Each one is its own chunk, loaded only when it scrolls into view
-(`src/components/DeferredRender.tsx`), so the CV itself stays light.
+Each one is its own chunk (`src/components/DeferredRender.tsx`), so the CV
+itself stays light. A demo shows blurred behind a start button
+(`src/components/BlurGate.tsx`) and opens no camera and downloads no model
+until the visitor clicks it.
+
+Render answers an unknown path with a redirect to `/`, so the build writes a
+copy of `index.html` at each demo path (the `demo-pages` plugin in
+`vite.config.ts`). A new demo needs its slug in
+`src/containers/MBorba/demoSlugs.ts`.
 
 | Demo | Code | Model | Weights |
 | --- | --- | --- | --- |
@@ -39,9 +47,10 @@ npm run lint
 ## Layout
 
 ```text
-src/App.tsx                    theme: follows the system, remembers the visitor's toggle
-src/containers/MBorba/         the CV page and the demo descriptions
-src/components/DeferredRender  lazy loading on scroll
+src/App.tsx                    routes, and the theme (follows the system, remembers the toggle)
+src/containers/MBorba/         the home page, the demo pages and the demo descriptions
+src/components/DeferredRender  lazy loading, with an optional start gate
+src/components/BlurGate        the blurred overlay with the start button
 src/components/GameCam         face mesh game
 src/components/ProfileChat     chat with a small LLM (worker, profile, UI)
 src/components/CICam           ID card detection and OCR

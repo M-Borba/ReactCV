@@ -3,8 +3,10 @@ import CssBaseline from '@mui/material/CssBaseline';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { createTheme, ThemeProvider, type ThemeOptions } from '@mui/material/styles';
 import { deepPurple, grey, indigo } from '@mui/material/colors';
+import { Navigate, Outlet, RouterProvider, ScrollRestoration, createBrowserRouter } from 'react-router-dom';
 import './App.css';
 import MBorba from './containers/MBorba/MBorba';
+import DemoPage from './containers/MBorba/DemoPage';
 import StickyFooter from './components/StickyFooter';
 import ColorModeButton from './components/ColorModeButton';
 
@@ -62,6 +64,28 @@ const getDesignTokens = (mode: PaletteMode): ThemeOptions => ({
   },
 });
 
+function Layout() {
+  return (
+    <>
+      {/* Top of the page on each navigation, the old position on back, and #demos on the way back. */}
+      <ScrollRestoration />
+      <Outlet />
+      <StickyFooter />
+    </>
+  );
+}
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: '/', element: <MBorba /> },
+      { path: '/demos/:slug', element: <DemoPage /> },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+]);
+
 const COLOR_MODE_KEY = 'color-mode';
 
 /** The visitor's own pick from an earlier visit, if any. */
@@ -97,8 +121,7 @@ function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <ColorModeButton onClick={toggleMode} />
-      <MBorba />
-      <StickyFooter />
+      <RouterProvider router={router} />
     </ThemeProvider>
   );
 }
