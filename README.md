@@ -15,7 +15,8 @@ until the visitor clicks it.
 
 Render answers an unknown path with a redirect to `/`, so the build writes a
 copy of `index.html` at each demo path (the `demo-pages` plugin in
-`vite.config.ts`). A new demo needs its slug in
+`vite.config.ts`), and demo links end in a slash (`/demos/chat/`): without
+it Render redirects before looking for the file. A new demo needs its slug in
 `src/containers/MBorba/demoSlugs.ts`.
 
 | Demo | Code | Model | Weights |

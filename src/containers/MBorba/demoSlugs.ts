@@ -6,4 +6,8 @@ export const demoSlugs = ['sketch', 'face-mesh', 'chat', 'id-card'] as const;
 
 export type DemoSlug = (typeof demoSlugs)[number];
 
-export const demoPath = (slug: DemoSlug) => `/demos/${slug}`;
+/**
+ * With a trailing slash: Render serves /demos/<slug>/ from its index.html, but
+ * redirects /demos/<slug> (no slash) to the home page before looking for it.
+ */
+export const demoPath = (slug: DemoSlug) => `/demos/${slug}/`;
