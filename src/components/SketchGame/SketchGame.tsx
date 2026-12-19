@@ -13,7 +13,7 @@ const ROUND_SECONDS = 20;
 const GUESS_EVERY_MS = 150;
 
 type Guess = { label: string; probability: number };
-type RoundResult = { word: string; seconds: number | null };
+type RoundResult = { word: string; seconds: number | null; skipped?: boolean };
 type Game =
   | { status: 'idle' }
   | { status: 'playing'; round: number; word: string; startedAt: number; results: RoundResult[] }
@@ -103,7 +103,7 @@ export default function SketchGame() {
     return () => window.removeEventListener('resize', paint);
   }, [paint]);
 
-  const finishRound = useCallback((guessed: boolean) => {
+  const finishRound = useCallback((guessed: boolean, skipped = false) => {
     const current = gameRef.current;
     if (current.status !== 'playing') return;
     const seconds = guessed ? (Date.now() - current.startedAt) / 1000 : null;
@@ -111,7 +111,7 @@ export default function SketchGame() {
       status: 'between',
       round: current.round,
       word: current.word,
-      results: [...current.results, { word: current.word, seconds }],
+      results: [...current.results, { word: current.word, seconds, skipped }],
     };
     // Right away, not on the next render: the clock or another guess may call this again first.
     gameRef.current = next;
@@ -222,7 +222,8 @@ export default function SketchGame() {
   if (game.status === 'playing') headline = `Draw: ${game.word} (${game.round + 1}/${ROUNDS})`;
   else if (game.status === 'between') {
     const last = game.results[game.results.length - 1];
-    headline = last.seconds !== null ? `Got it: ${game.word}! (${last.seconds.toFixed(1)} s)` : `Time's up. It was ${game.word}.`;
+    if (last.seconds !== null) headline = `Got it: ${game.word}! (${last.seconds.toFixed(1)} s)`;
+    else headline = last.skipped ? `Skipped: ${game.word}.` : `Time's up. It was ${game.word}.`;
   } else if (game.status === 'over') headline = `I guessed ${guessed} of ${ROUNDS}.`;
   else headline = `Draw anything, or start a game: ${ROUNDS} words, ${ROUND_SECONDS} s each.`;
 
@@ -267,7 +268,7 @@ export default function SketchGame() {
               </Button>
             )}
             {game.status === 'playing' && (
-              <Button variant="outlined" onClick={() => finishRound(false)}>
+              <Button variant="outlined" onClick={() => finishRound(false, true)}>
                 Skip
               </Button>
             )}
@@ -322,7 +323,7 @@ export default function SketchGame() {
                 <Stack key={result.word} direction="row" justifyContent="space-between">
                   <Typography>{result.word}</Typography>
                   <Typography sx={{ color: result.seconds !== null ? '#5eead4' : '#fca5a5' }}>
-                    {result.seconds !== null ? `${result.seconds.toFixed(1)} s` : 'missed'}
+                    {result.seconds !== null ? `${result.seconds.toFixed(1)} s` : result.skipped ? 'skipped' : 'missed'}
                   </Typography>
                 </Stack>
               ))}
